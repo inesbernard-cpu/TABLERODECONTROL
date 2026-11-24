@@ -777,6 +777,19 @@
   @media (prefers-reduced-motion: reduce){
     *{ transition:none !important; animation:none !important; }
   }
+  .period-note{
+    margin:0 0 16px;
+    padding:12px 16px;
+    border:1px solid rgba(232,163,61,0.40);
+    border-left:4px solid var(--amber);
+    background:rgba(232,163,61,0.09);
+    border-radius:10px;
+    font-size:12.5px;
+    line-height:1.6;
+    color:var(--text);
+  }
+  .period-note strong{ color:var(--amber-light); }
+  .period-note .pn-line + .pn-line{ margin-top:6px; }
 </style>
 <link rel="icon" href="favicon.ico" sizes="any">
 <link rel="icon" type="image/svg+xml" href="favicon.svg">
@@ -920,6 +933,14 @@
         <div class="result-count" id="resultCount"></div>
       </div>
     </div>
+
+    <div class="period-note" id="oct26Note" style="display:none;"><strong>Octubre 2026 — sin datos.</strong> La Secretaría de Energía aún no ha publicado la base de datos con los valores de octubre 2026. El último período disponible es septiembre 2026; este panel se actualizará cuando se publique.</div>
+    <script>
+    document.addEventListener('DOMContentLoaded', function(){
+      try { var ps = COMPACT.periodos, last = ps[ps.length-1]; if (last < '2026/10'){ document.getElementById('oct26Note').style.display=''; } } catch(e){}
+    });
+    </script>
+
 
     <div class="kpi-row" id="kpiRow"></div>
 
