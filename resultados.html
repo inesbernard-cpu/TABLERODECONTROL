@@ -75,7 +75,7 @@
 <link rel="icon" type="image/svg+xml" href="favicon.svg">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="manifest" href="manifest.webmanifest" crossorigin="use-credentials">
-</head>
+<style>#notasPeriodo{display:none;margin:6px 0 10px;padding:8px 12px;border-left:4px solid #c8721a;background:#fbf3e4;color:#4a3410;font:12.5px/1.45 system-ui,sans-serif;border-radius:4px}#notasPeriodo b{color:#8a4b0a}#notasPeriodo li{margin:2px 0}@media (prefers-color-scheme:dark){#notasPeriodo{background:#3a2d17;color:#f1dfbd}#notasPeriodo b{color:#f0b868}}</style></head>
 <body>
 
 <div class="topbar">
@@ -93,7 +93,7 @@
 </div>
 
 <div id="singleView">
-  <iframe id="companyFrame" src="resultados_surtidor.html?v=20261201-1640" title="Panel de resultados"></iframe>
+  <iframe id="companyFrame" src="resultados_surtidor.html?v=20261201-1720" title="Panel de resultados"></iframe>
 </div>
 
 <div id="compareView">
@@ -113,6 +113,8 @@
     </div>
     <button type="button" class="cmp-reset" id="cReset">Quitar filtros</button>
   </div>
+<div id="notasPeriodo"></div>
+
 
   <div class="kpi-group-label"><span class="dot" style="background:#453876"></span><span id="lblSur">El Surtidor S.A. — total del período</span></div>
   <div class="kpi-row" id="kpiSurtidor"></div>
@@ -374,7 +376,7 @@ const HUB = {"periods":["2025-08","2025-09","2025-10","2025-11","2025-12","2026-
       } else {
         compareView.style.display = 'none';
         singleView.style.display = 'block';
-        const src = (company === 'surtidor' ? 'resultados_surtidor.html' : 'resultados_estacion.html') + '?v=20261201-1640';   // evita que el navegador o el sitio muestren una copia vieja del panel
+        const src = (company === 'surtidor' ? 'resultados_surtidor.html' : 'resultados_estacion.html') + '?v=20261201-1720';   // evita que el navegador o el sitio muestren una copia vieja del panel
         if (iframe.getAttribute('src') !== src) iframe.setAttribute('src', src);
       }
     });
@@ -382,6 +384,6 @@ const HUB = {"periods":["2025-08","2025-09","2025-10","2025-11","2025-12","2026-
 })();
 
 </script>
-<div id="verStamp" style="position:fixed;left:10px;bottom:6px;z-index:50;font:11px/1.2 system-ui,sans-serif;color:#5b6a71;opacity:.8;pointer-events:none;" title="Fecha y hora de esta versión del archivo">versión 01/12/2026 16:40</div>
-</body>
+<div id="verStamp" style="position:fixed;left:10px;bottom:6px;z-index:50;font:11px/1.2 system-ui,sans-serif;color:#5b6a71;opacity:.8;pointer-events:none;" title="Fecha y hora de esta versión del archivo">versión 01/12/2026 17:20</div>
+<script>(function(){var N={"2025-08": "El Surtidor — Plan Marketing Shell: crédito de −$39,1M (un solo comprobante) que reduce las erogaciones del mes.", "2025-11": "El Surtidor — Plan Marketing Shell: +$23,4M en el mes (acumula cargos de otros períodos).", "2026-01": "El Surtidor — Gastos y comisiones bancarias: $5,3M, incluye una línea de $3,0M sin erogación definida.", "2026-05": "El Surtidor — Plan Marketing Shell: +$25,5M en el mes. · La Estación — Plan Marketing Shell: −$50,7M por un crédito de −$58,2M que reduce las erogaciones del mes.", "2026-08": "El Surtidor — Gastos y comisiones bancarias: −$17,0M por dos créditos de Mercado Pago (26/08 y 31/08, −$9,5M y −$9,2M, sin erogación definida). Reducen las erogaciones y mejoran la utilidad neta de agosto.", "2025-09": "La Estación — Plan Marketing Shell: +$18,5M en el mes.", "2026-06": "La Estación — Plan Marketing Shell: +$11,2M en el mes."};var MES=["ene","feb","mar","abr","may","jun","jul","ago","sep","oct","nov","dic"];function V(v){var i=+v,n=7+i;return (2025+Math.floor(n/12))+"-"+("0"+(n%12+1)).slice(-2);}function lab(p){var a=p.split("-");return MES[+a[1]-1]+" "+a[0].slice(2);}var d=document.getElementById("cDesde"),h=document.getElementById("cHasta"),box=document.getElementById("notasPeriodo");if(!d||!h||!box)return;function mark(){[d,h].forEach(function(s){Array.prototype.forEach.call(s.options,function(o){if(N[V(o.value)]&&o.textContent.indexOf("\u26A0")<0)o.textContent+=" \u26A0";});});}function show(){mark();var a=V(d.value),b=V(h.value);if(a>b){var t=a;a=b;b=t;}var ks=Object.keys(N).filter(function(k){return k>=a&&k<=b;}).sort();if(!ks.length){box.style.display="none";box.innerHTML="";return;}box.innerHTML="<b>\u26A0 Notas del per\u00edodo: importes extraordinarios que desv\u00edan la tendencia</b><ul style=\"margin:4px 0 0 18px;padding:0\">"+ks.map(function(k){return "<li><b>"+lab(k)+":</b> "+N[k]+"</li>";}).join("")+"</ul>";box.style.display="block";}d.addEventListener("change",show);h.addEventListener("change",show);document.getElementById("cReset").addEventListener("click",function(){setTimeout(show,0)});document.getElementById("b-cmp").addEventListener("click",function(){setTimeout(show,0)});show();})();</script></body>
 </html>

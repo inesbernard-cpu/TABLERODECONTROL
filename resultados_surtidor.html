@@ -389,7 +389,7 @@
 <link rel="icon" type="image/svg+xml" href="favicon.svg">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="manifest" href="manifest.webmanifest" crossorigin="use-credentials">
-</head>
+<style>#notasPeriodo{display:none;margin:6px 0 10px;padding:8px 12px;border-left:4px solid #c8721a;background:#fbf3e4;color:#4a3410;font:12.5px/1.45 system-ui,sans-serif;border-radius:4px}#notasPeriodo b{color:#8a4b0a}#notasPeriodo li{margin:2px 0}@media (prefers-color-scheme:dark){#notasPeriodo{background:#3a2d17;color:#f1dfbd}#notasPeriodo b{color:#f0b868}}</style></head>
 <body>
 
 <header class="top">
@@ -400,7 +400,7 @@
         Volver a Inicio
       </a>
       <div class="brand">EL SURTIDOR <span>SA</span></div>
-      <div class="brand-sub">Panel de resultados · ventas, costos y erogaciones por sucursal y centro de costo · <span id="verStamp" title="Fecha y hora de esta versión del archivo">versión 01/12/2026 16:40</span></div>
+      <div class="brand-sub">Panel de resultados · ventas, costos y erogaciones por sucursal y centro de costo · <span id="verStamp" title="Fecha y hora de esta versión del archivo">versión 01/12/2026 17:20</span></div>
       <div>
         <button type="button" class="version-badge con-dui selected" data-ds="con_dui">Con ajuste DUI</button><button type="button" class="version-badge sin-dui" data-ds="sin_dui">Sin ajuste DUI</button>
       </div>
@@ -454,6 +454,8 @@
     <div class="spacer"></div>
     <div class="legend-note" id="filterNote">Mostrando el consolidado de las 3 sucursales.</div>
     <div class="cx-note" id="pendNote" style="display:none;margin:6px 0 10px;"></div>
+<div id="notasPeriodo"></div>
+
     <div id="repWidget">
       <button id="repPill">
         <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>
@@ -2565,5 +2567,5 @@ render();
   });
 })();
 </script>
-</body>
+<script>(function(){var N={"2025-08": "Plan Marketing Shell: crédito de −$39,1M (un solo comprobante) que reduce las erogaciones del mes.", "2025-11": "Plan Marketing Shell: +$23,4M en el mes (acumula cargos de otros períodos).", "2026-01": "Gastos y comisiones bancarias: $5,3M, incluye una línea de $3,0M sin erogación definida.", "2026-05": "Plan Marketing Shell: +$25,5M en el mes.", "2026-08": "Gastos y comisiones bancarias: −$17,0M por dos créditos de Mercado Pago (26/08 y 31/08, −$9,5M y −$9,2M, sin erogación definida). Reducen las erogaciones y mejoran la utilidad neta de agosto."};var MES=["ene","feb","mar","abr","may","jun","jul","ago","sep","oct","nov","dic"];function V(v){return v;}function lab(p){var a=p.split("-");return MES[+a[1]-1]+" "+a[0].slice(2);}var d=document.getElementById("fDesde"),h=document.getElementById("fHasta"),box=document.getElementById("notasPeriodo");if(!d||!h||!box)return;function mark(){[d,h].forEach(function(s){Array.prototype.forEach.call(s.options,function(o){if(N[V(o.value)]&&o.textContent.indexOf("\u26A0")<0)o.textContent+=" \u26A0";});});}function show(){mark();var a=V(d.value),b=V(h.value);if(a>b){var t=a;a=b;b=t;}var ks=Object.keys(N).filter(function(k){return k>=a&&k<=b;}).sort();if(!ks.length){box.style.display="none";box.innerHTML="";return;}box.innerHTML="<b>\u26A0 Notas del per\u00edodo: importes extraordinarios que desv\u00edan la tendencia</b><ul style=\"margin:4px 0 0 18px;padding:0\">"+ks.map(function(k){return "<li><b>"+lab(k)+":</b> "+N[k]+"</li>";}).join("")+"</ul>";box.style.display="block";}new MutationObserver(show).observe(document.getElementById("rangeBadge"),{childList:true,characterData:true,subtree:true});d.addEventListener("change",show);h.addEventListener("change",show);show();})();</script></body>
 </html>
