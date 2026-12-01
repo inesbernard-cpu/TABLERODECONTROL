@@ -582,7 +582,7 @@ function renderSingle(emp, ks, modoTxt, hasta){
       <div class="panel-head">
         <div>
           <div class="panel-title">Rendimiento mensual</div>
-          <div class="panel-sub">Variación de la cuotaparte contra la inflación del mes</div>
+          <div class="panel-sub">Variación de la cuotaparte de cada fondo contra la inflación del mes</div>
         </div>
         <div class="mini-seg" role="group" aria-label="Tipo de gráfico">
           <button data-rend="bar" aria-pressed="${VIEW.rendTipo==='bar'}">Barras</button>
@@ -642,9 +642,11 @@ function renderSingle(emp, ks, modoTxt, hasta){
         y:{stacked:true,grid:{color:gridColor},ticks:{color:tickColor,callback:v=>money(v)}}}}});
 
   /* rendimiento mensual */
-  const fPrin=fondos[0];
-  const cuota=serieCuota(emp,fPrin,ks);
-  const rendM=cuota.map((v,i)=> (i===0||v===null||cuota[i-1]===null)? null : v/cuota[i-1]-1);
+  const rendF=fondos.map((f,i)=>{
+    const cu=serieCuota(emp,f,ks);
+    return {f, color:FONDO_COLOR[i%FONDO_COLOR.length],
+      data:cu.map((v,j)=> (j===0||v===null||v===undefined||cu[j-1]===null||cu[j-1]===undefined)? null : v/cu[j-1]-1)};
+  }).filter(r=>r.data.some(x=>x!==null));
   const inflM=ks.map((k,i)=> i===0? null : indice(k)/indice(ks[i-1])-1);
   let rendChart=null;
   function pintarRend(){
@@ -655,8 +657,8 @@ function renderSingle(emp, ks, modoTxt, hasta){
       : {label,data,backgroundColor:color,borderRadius:3,maxBarThickness:14};
     rendChart = mkChart('chRend',{type:VIEW.rendTipo,
       data:{labels:ks.map(fmtMes),datasets:[
-        serie(fPrin.replace('FIMA ','').replace(' CLASE',' cl.'), rendM, '#453876'),
-        serie('Inflación del mes', inflM, '#C8721A')]},
+        ...rendF.map(r=>serie(r.f.replace('FIMA ','').replace(' CLASE',' cl.'), r.data, r.color)),
+        {...serie('Inflación del mes', inflM, '#6B6B6B'), ...(linea?{borderDash:[5,4]}:{})}]},
       options:{responsive:true,maintainAspectRatio:false,interaction:{mode:'index',intersect:false},
         plugins:{legend:{position:'bottom',labels:{boxWidth:9,boxHeight:9,usePointStyle:true,pointStyle:linea?'circle':'rect',padding:14}},
           tooltip:{...tip(),callbacks:{label:x=>' '+x.dataset.label+': '+(x.parsed.y===null?'—':pct(x.parsed.y))}}},
