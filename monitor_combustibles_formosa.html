@@ -1061,6 +1061,26 @@
         <div class="chart-box"><canvas id="chartMonthlyVariation"></canvas></div>
       </div>
 
+      <div class="panel span-12" id="shellComparePanel">
+        <div class="panel-head">
+          <div>
+            <div class="panel-title">Shell vs. otras banderas — variación porcentual de precios</div>
+            <div class="panel-sub" id="shellCompareSub">Variación del precio de surtidor, comparando productos iguales (promedio de las variaciones por producto)</div>
+          </div>
+          <div class="chart-type-toggle" style="gap:10px;flex-wrap:wrap">
+            <select id="shellProductSel" aria-label="Producto" style="background:#1B2E3A;color:#E9EEF0;border:1px solid rgba(255,255,255,0.12);border-radius:6px;padding:4px 8px;font:inherit;font-size:12px"></select>
+            <label><input type="radio" name="shellCompareMode" value="acum" checked> Acumulada</label>
+            <label><input type="radio" name="shellCompareMode" value="mensual"> Mensual</label>
+          </div>
+        </div>
+        <div class="chart-box" style="height:300px"><canvas id="chartShellCompare"></canvas></div>
+        <div id="shellCompareSummary" style="margin:10px 4px 4px;font-size:12.5px;line-height:1.5;color:#C7D3D7"></div>
+        <div style="overflow-x:auto"><table class="data-table" id="shellCompareTable" style="width:100%;margin-top:6px"></table></div>
+        <div class="panel-title" style="margin:16px 4px 2px;font-size:13px">Detalle por producto</div>
+        <div class="panel-sub" id="shellProductSub" style="margin:0 4px 4px"></div>
+        <div style="overflow-x:auto"><table class="data-table" id="shellProductTable" style="width:100%"></table></div>
+      </div>
+
       <div class="panel span-6 h-med">
         <div class="panel-head">
           <div>
@@ -2684,6 +2704,143 @@ const RAW_DATA = [{"periodo": "2025/07", "operador": "ANGEL LUIS BIGATTI", "band
     box.style.display = lines.length ? '' : 'none';
   }
 
+
+  // ---------- Shell vs. otras banderas (variación porcentual de precios) ----------
+  const SHELL = 'SHELL C.A.P.S.A.';
+  let shellMode = 'acum', shellProd = 'ALL';
+  (function(){ const s = document.getElementById('shellProductSel'); if(!s) return;
+    s.innerHTML = '<option value="ALL">Todos los productos (comparables)</option>' + ALL_PRODUCTOS.map(p=>'<option value="'+p+'">'+PRODUCT_SHORT[p]+'</option>').join('');
+    s.addEventListener('change', e=>{ shellProd = e.target.value; render(); }); })();
+  document.querySelectorAll('input[name="shellCompareMode"]').forEach(r=> r.addEventListener('change', e=>{ shellMode = e.target.value; render(); }));
+  // Igual que getFiltered() pero sin el filtro de bandera: la comparación necesita ver siempre a Shell y a las demás.
+  function getFilteredForCompare(){
+    const iDesde = ALL_PERIODS.indexOf(state.desde);
+    const iHasta = ALL_PERIODS.indexOf(state.hasta);
+    return RAW_DATA.filter(d=>{
+      const ip = ALL_PERIODS.indexOf(d.periodo);
+      if (ip < iDesde || ip > iHasta) return false;
+      if (!state.productos.has(d.producto)) return false;
+      if (!state.estaciones.has(d.operador+'|'+d.direccion)) return false;
+      if (state.search){
+        const hay = (d.operador+' '+d.direccion+' '+d.producto).toLowerCase();
+        if (!hay.includes(state.search)) return false;
+      }
+      return true;
+    });
+  }
+  function buildShellCompare(rows, periods){
+    const sig = v => (v>=0?'+':'') + fmtNum(v,1) + '%';
+    const others = ALL_BANDERAS.filter(b=>b!==SHELL);
+    const groups = [SHELL, ...others, 'OTRAS'];   // 'OTRAS' = promedio de todas las otras banderas juntas
+    // precio promedio por grupo, mes y producto
+    const acc = {}; groups.forEach(g=>{ acc[g] = {}; });
+    rows.forEach(d=>{
+      if (!(d.precio > 0)) return;   // precio 0 = sin dato declarado: no es un precio
+      const gs = d.bandera===SHELL ? [SHELL] : [d.bandera, 'OTRAS'];
+      gs.forEach(g=>{
+        const a = acc[g][d.periodo] || (acc[g][d.periodo] = {});
+        const o = a[d.producto] || (a[d.producto] = {s:0,n:0});
+        o.s += d.precio; o.n++;
+      });
+    });
+    const avg = (g,per,prod) => { const o = acc[g][per] && acc[g][per][prod]; return o ? o.s/o.n : null; };
+    // variación mensual like-for-like contra el último mes anterior con datos
+    const monthly = {}, cum = {};
+    const prods = shellProd==='ALL' ? ALL_PRODUCTOS : [shellProd];
+    const seriesFor = (g, plist) => {
+      const mo = [], cu = []; let base = 1, lastIdx = null;
+      periods.forEach((per,i)=>{
+        let v = null;
+        if (lastIdx!=null){
+          const rs = plist.map(pr=>{ const a = avg(g,per,pr), b = avg(g,periods[lastIdx],pr); return (a!=null && b!=null && b>0) ? a/b-1 : null; }).filter(x=>x!=null);
+          if (rs.length) v = rs.reduce((s,x)=>s+x,0)/rs.length;
+        }
+        mo.push(v==null ? null : v*100);
+        const has = plist.some(pr=>avg(g,per,pr)!=null);
+        if (lastIdx==null && has && i===0){ cu.push(0); lastIdx = 0; }
+        else if (v!=null){ base *= (1+v); cu.push((base-1)*100); lastIdx = i; }
+        else { cu.push(null); if (lastIdx==null && has) lastIdx = i; }
+      });
+      return {mo, cu};
+    };
+    groups.forEach(g=>{ const r = seriesFor(g, prods); monthly[g] = r.mo; cum[g] = r.cu; });
+    const series = shellMode==='acum' ? cum : monthly;
+    const COLOR = { ...BANDERA_COLORS, 'OTRAS':'#C7D3D7' };
+    const datasets = groups.map(g=>({
+      label: g===SHELL ? 'Shell' : (g==='OTRAS' ? 'Otras banderas (prom.)' : g.charAt(0)+g.slice(1).toLowerCase()),
+      data: series[g], borderColor: COLOR[g], backgroundColor: COLOR[g],
+      borderWidth: g===SHELL ? 3.5 : (g==='OTRAS' ? 2 : 1.8), borderDash: g==='OTRAS' ? [6,4] : [],
+      tension:0.3, pointRadius: g===SHELL ? 3 : 2, pointHoverRadius:5, spanGaps:true, order: g===SHELL ? 0 : 1
+    }));
+    charts.shellCompare = new Chart(document.getElementById('chartShellCompare'), {
+      type:'line',
+      data:{ labels: periods.map(fmtPeriodo), datasets },
+      options:{
+        responsive:true, maintainAspectRatio:false,
+        interaction:{ mode:'index', intersect:false },
+        plugins:{
+          legend:{ position:'bottom', labels:{ boxWidth:8, boxHeight:8, usePointStyle:true, pointStyle:'circle', padding:14 } },
+          tooltip:{ ...tooltipBase(), callbacks:{ label:c=> c.parsed.y==null ? ` ${c.dataset.label}: sin dato` : ` ${c.dataset.label}: ${sig(c.parsed.y)}` } }
+        },
+        scales:{
+          x: baseGridOpts.x,
+          y:{ grid:{ color:gridColor, drawTicks:false }, ticks:{ color:tickColor, callback:v=>v+'%' },
+              title:{ display:true, text: shellMode==='acum' ? '% acumulado desde '+fmtPeriodo(periods[0]) : '% respecto al mes anterior', color:tickColor } }
+        }
+      }
+    });
+    // ---- resumen y tabla
+    const last = periods.length-1;
+    const lastVal = g => { for (let i=last;i>=0;i--) if (cum[g][i]!=null) return cum[g][i]; return null; };
+    const sh = lastVal(SHELL), ot = lastVal('OTRAS');
+    const sumEl = document.getElementById('shellCompareSummary');
+    document.getElementById('shellCompareSub').textContent = (shellMode==='acum' ? 'Variación acumulada desde '+fmtPeriodo(periods[0]) : 'Variación mensual') + (shellProd==='ALL' ? ', comparando productos iguales (promedio de las variaciones por producto). ' : ' de ' + PRODUCT_SHORT[shellProd] + '. ') + 'Las otras banderas se muestran por separado y en conjunto.';
+    if (periods.length<2 || sh==null){
+      sumEl.textContent = 'Elegí un rango de al menos dos meses con datos de Shell para ver la comparación.';
+      document.getElementById('shellCompareTable').innerHTML = '';
+      return;
+    }
+    const dif = ot!=null ? sh-ot : null;
+    sumEl.innerHTML = (shellProd==='ALL' ? '' : '<strong>'+PRODUCT_SHORT[shellProd]+'</strong>. ') + 'Entre <strong>'+fmtPeriodo(periods[0])+'</strong> y <strong>'+fmtPeriodo(periods[last])+'</strong> Shell varió <strong>'+sig(sh)+'</strong>'
+      + (ot!=null ? ' y el conjunto de las otras banderas <strong>'+sig(ot)+'</strong>: Shell '+(dif>=0?'subió ':'subió ')+'<strong>'+fmtNum(Math.abs(dif),1)+' p.p. '+(dif>=0?'más':'menos')+'</strong> que el resto.' : '.');
+    // brecha de precio del último mes con datos de Shell: Shell / otra bandera - 1, por producto igual
+    const lastPer = periods[last];
+    const gap = g => {
+      const rs = prods.map(pr=>{ const a = avg(SHELL,lastPer,pr), b = avg(g,lastPer,pr); return (a!=null && b!=null && b>0) ? a/b-1 : null; }).filter(x=>x!=null);
+      return rs.length ? rs.reduce((s,x)=>s+x,0)/rs.length*100 : null;
+    };
+    let t = '<thead><tr><th style="text-align:left">Bandera</th><th>Variación '+(shellMode==='acum'?'acumulada':'acumulada del período')+'</th><th>Shell vs. bandera (p.p.)</th><th>Precio de Shell vs. bandera en '+fmtPeriodo(lastPer)+'</th></tr></thead><tbody>';
+    [SHELL, ...others, 'OTRAS'].forEach(g=>{
+      const v = lastVal(g), isSh = g===SHELL;
+      const name = isSh ? 'Shell' : (g==='OTRAS' ? 'Otras banderas (prom.)' : g.charAt(0)+g.slice(1).toLowerCase());
+      const dd = (!isSh && v!=null) ? sh-v : null, gg = isSh ? null : gap(g);
+      t += '<tr'+(isSh?' style="font-weight:600"':'')+'><td style="text-align:left"><span style="display:inline-block;width:9px;height:9px;border-radius:50%;background:'+COLOR[g]+';margin-right:7px"></span>'+name+'</td>'
+        + '<td style="text-align:right">'+(v==null?'—':sig(v))+'</td>'
+        + '<td style="text-align:right">'+(dd==null?'—':(dd>=0?'+':'')+fmtNum(dd,1)+' p.p.')+'</td>'
+        + '<td style="text-align:right">'+(gg==null?'—':sig(gg))+'</td></tr>';
+    });
+    t += '</tbody>';
+    document.getElementById('shellCompareTable').innerHTML = t;
+    // ---- detalle por producto (todos los productos a la vez, siempre acumulado del período)
+    const lastCum = (g, pr) => { const c = seriesFor(g,[pr]).cu; for (let i=c.length-1;i>=0;i--) if (c[i]!=null) return c[i]; return null; };
+    const colsB = [...others, 'OTRAS'];
+    const nm = g => g==='OTRAS' ? 'Otras (prom.)' : g.charAt(0)+g.slice(1).toLowerCase();
+    let t2 = '<thead><tr><th style="text-align:left">Producto</th><th>Shell</th>' + colsB.map(g=>'<th>'+nm(g)+'</th>').join('') + '<th>Shell vs. otras (p.p.)</th><th>Precio Shell '+fmtPeriodo(lastPer)+'</th><th>Shell vs. otras '+fmtPeriodo(lastPer)+'</th></tr></thead><tbody>';
+    ALL_PRODUCTOS.forEach(pr=>{
+      const s = lastCum(SHELL,pr), o = lastCum('OTRAS',pr);
+      const ps = avg(SHELL,lastPer,pr), po = avg('OTRAS',lastPer,pr);
+      t2 += '<tr><td style="text-align:left"><span style="display:inline-block;width:9px;height:9px;border-radius:50%;background:'+PRODUCT_COLORS[pr]+';margin-right:7px"></span>'+PRODUCT_SHORT[pr]+'</td>'
+        + '<td style="text-align:right;font-weight:600">'+(s==null?'—':sig(s))+'</td>'
+        + colsB.map(g=>{ const v = lastCum(g,pr); return '<td style="text-align:right">'+(v==null?'—':sig(v))+'</td>'; }).join('')
+        + '<td style="text-align:right">'+((s==null||o==null)?'—':(s-o>=0?'+':'')+fmtNum(s-o,1)+' p.p.')+'</td>'
+        + '<td style="text-align:right">'+(ps==null?'—':fmtMoney(ps))+'</td>'
+        + '<td style="text-align:right">'+((ps==null||po==null)?'—':sig((ps/po-1)*100))+'</td></tr>';
+    });
+    t2 += '</tbody>';
+    document.getElementById('shellProductTable').innerHTML = t2;
+    document.getElementById('shellProductSub').textContent = 'Variación acumulada de '+fmtPeriodo(periods[0])+' a '+fmtPeriodo(lastPer)+', por producto y bandera, y precio de Shell contra el promedio de las otras banderas en el último mes.';
+  }
+
   function render(){
     renderPeriodNote();
     const filtered = getFiltered();
@@ -2708,6 +2865,7 @@ const RAW_DATA = [{"periodo": "2025/07", "operador": "ANGEL LUIS BIGATTI", "band
       buildPriceByBandera(filtered, periods);
       buildPriceByBanderaTrend(filtered, periods);
       buildMonthlyVariation(filtered, periods);
+      buildShellCompare(getFilteredForCompare(), periods);
       buildVolumeByBanderaMonth(filtered, periods);
       buildScatter(filtered);
       buildPriceRange(filtered);
